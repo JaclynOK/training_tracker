@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a1a1a">
+<title>Training Tracker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #16161a;
+    --bg-2: #1f1f26;
+    --bg-3: #2a2a33;
+    --border: #34343f;
+    --text: #ededf2;
+    --text-2: #a0a0b0;
+    --text-3: #6e6e80;
+    --accent: #d97757;
+    --accent-bg: #3a2a22;
+    --info: #6ea8d9;
+    --info-bg: #22303a;
+    --success: #7bbf7b;
+    --success-bg: #243524;
+    --danger: #d97777;
+    --radius: 12px;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 16px;
+    max-width: 640px;
+    margin: 0 auto;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+  .sub { font-size: 13px; color: var(--text-3); margin-bottom: 20px; }
+  button {
+    font-family: inherit;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: #fff;
+    padding: 11px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  button:active { transform: scale(0.97); }
+  button.ghost { background: transparent; color: var(--text-2); border: 1px solid var(--border); }
+  button.tab { background: var(--bg-2); color: var(--text-2); flex: 1; }
+  button.tab.active { background: var(--accent); color: #fff; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .topbar { display: flex; gap: 8px; align-items: center; margin-bottom: 20px; }
+  .tabs { display: flex; gap: 6px; flex: 1; }
+  .menu-wrap { position: relative; }
+  .iconbtn { background: var(--bg-2); color: var(--text); padding: 11px 13px; font-size: 16px; line-height: 1; }
+  .menu {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 30;
+    background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius);
+    min-width: 170px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .menu button { width: 100%; text-align: left; background: transparent; color: var(--text); border-radius: 0; padding: 12px 14px; font-weight: 400; }
+  .menu button:active { background: var(--bg-3); }
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .metric { background: var(--bg-2); border-radius: var(--radius); padding: 16px; }
+  .metric .label { font-size: 12px; color: var(--text-2); margin-bottom: 8px; }
+  .metric .val { font-size: 28px; font-weight: 600; }
+  .metric .val.low { color: var(--danger); }
+  .nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .nav button { background: var(--bg-2); color: var(--text); padding: 8px 12px; font-size: 13px; }
+  .nav .title { font-size: 15px; font-weight: 500; }
+  .grid7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .daylabel { text-align: center; font-size: 11px; color: var(--text-3); padding-bottom: 6px; font-weight: 500; }
+  .cell {
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--bg); cursor: pointer; text-align: center;
+    padding: 8px 2px; min-height: 56px; display: flex; flex-direction: column; align-items: center;
+    transition: background 0.12s;
+  }
+  .cell.active-day { background: var(--bg-2); }
+  .cell.selected { border-color: var(--info); border-width: 2px; }
+  .cell.today { box-shadow: inset 0 0 0 1px var(--accent); }
+  .cell .dnum { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+  .cell .dname { font-size: 10px; color: var(--text-3); margin-bottom: 2px; }
+  .badge { font-size: 8px; padding: 1px 4px; border-radius: 3px; margin-top: 2px; line-height: 1.4; }
+  .badge.s { background: var(--info-bg); color: var(--info); }
+  .badge.p { background: var(--success-bg); color: var(--success); }
+  .panel { background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-top: 16px; }
+  .panel h3 { font-size: 15px; font-weight: 500; margin-bottom: 12px; }
+  .panel .hint { font-size: 12px; color: var(--text-2); margin-bottom: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  label { display: block; font-size: 12px; color: var(--text-2); margin-bottom: 6px; }
+  input {
+    width: 100%; font-family: inherit; font-size: 15px; padding: 10px 12px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text);
+    margin-bottom: 12px;
+  }
+  input:focus { outline: none; border-color: var(--info); }
+  .entry {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 11px 12px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius); margin-bottom: 8px;
+  }
+  .entry .main { font-size: 14px; font-weight: 500; }
+  .entry .meta { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+  .del { background: transparent; color: var(--danger); padding: 6px 8px; font-size: 16px; }
+  .toast {
+    position: fixed; left: 50%; top: 16px; transform: translateX(-50%);
+    z-index: 100; background: var(--success-bg); color: var(--success);
+    border: 1px solid var(--success); padding: 11px 18px; border-radius: var(--radius);
+    font-size: 14px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    animation: pop 0.25s ease;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateX(-50%) translateY(-10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+  .section-title { font-size: 13px; font-weight: 500; color: var(--text-2); margin: 20px 0 10px; }
+  .empty { font-size: 13px; color: var(--text-3); text-align: center; padding: 24px 0; }
+  .qbtn { width: 100%; padding: 13px; font-size: 15px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+const STORAGE_KEY = 'training-tracker-v1';
+
+function todayStr() {
+  const t = new Date();
+  return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+}
+function dStr(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function fmtDate(ds, opts) {
+  return new Date(ds + 'T00:00:00').toLocaleDateString('en-ZA', opts);
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  const init = { startingBalance: 7, payments: [{ id: 'seed', date: todayStr(), amount: 2800, sessions: 8 }], sessions: [] };
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(init)); } catch (e) {}
+  return init;
+}
+function saveData(d) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); } catch (e) {}
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+let state = {
+  data: loadData(),
+  view: 'summary',
+  cursor: new Date(),
+  menuOpen: false,
+  selected: null,
+  logMode: null,
+  payAmount: '2800',
+  paySessions: '8',
+  toast: null,
+};
+let toastTimer = null;
+
+function setState(patch) { state = { ...state, ...patch }; render(); }
+function persist() { saveData(state.data); }
+
+function showToast(msg) {
+  clearTimeout(toastTimer);
+  setState({ toast: msg });
+  toastTimer = setTimeout(() => setState({ toast: null }), 2800);
+}
+
+function addSession(ds) {
+  state.data.sessions.push({ id: uid(), date: ds });
+  persist();
+  setState({ selected: null, logMode: null });
+  showToast('Session logged');
+}
+function addPayment(ds) {
+  const amt = parseInt(state.payAmount), n = parseInt(state.paySessions);
+  if (!amt || !n) return;
+  state.data.payments.push({ id: uid(), date: ds, amount: amt, sessions: n });
+  persist();
+  setState({ selected: null, logMode: null });
+  showToast('Unlocked ' + n + ' sessions');
+}
+function delSession(id) {
+  state.data.sessions = state.data.sessions.filter(s => s.id !== id);
+  persist(); render();
+}
+function delPayment(id) {
+  state.data.payments = state.data.payments.filter(p => p.id !== id);
+  persist(); render();
+}
+
+function exportCSV() {
+  let csv = 'Date,Type,Amount (R),Sessions\n';
+  const all = [];
+  state.data.payments.forEach(p => all.push({ date: p.date, type: 'PAYMENT', amount: p.amount, sessions: p.sessions }));
+  state.data.sessions.forEach(s => all.push({ date: s.date, type: 'SESSION', amount: '', sessions: 1 }));
+  all.sort((a, b) => new Date(b.date) - new Date(a.date));
+  all.forEach(ev => { csv += `"${ev.date}","${ev.type}","${ev.amount}","${ev.sessions}"\n`; });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'training-tracker-' + todayStr() + '.csv'; a.click();
+  URL.revokeObjectURL(url);
+  setState({ menuOpen: false });
+}
+
+function totals() {
+  const unlocked = state.data.payments.reduce((s, p) => s + p.sessions, 0) + state.data.startingBalance;
+  const done = state.data.sessions.length;
+  return { unlocked, done, remaining: Math.max(0, unlocked - done) };
+}
+function hasSession(ds) { return state.data.sessions.some(s => s.date === ds); }
+function hasPayment(ds) { return state.data.payments.some(p => p.date === ds); }
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function weekDates(date) {
+  const c = new Date(date);
+  const first = c.getDate() - c.getDay();
+  const out = [];
+  for (let i = 0; i < 7; i++) { const d = new Date(c); d.setDate(first + i); out.push(d); }
+  return out;
+}
+function monthDates(date) {
+  const y = date.getFullYear(), m = date.getMonth();
+  const firstDay = new Date(y, m, 1), lastDay = new Date(y, m + 1, 0);
+  const out = [];
+  for (let i = 0; i < firstDay.getDay(); i++) out.push(null);
+  for (let i = 1; i <= lastDay.getDate(); i++) out.push(new Date(y, m, i));
+  return out;
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function badgesHTML(ds) {
+  let h = '';
+  if (hasSession(ds)) h += '<span class="badge s">Session</span>';
+  if (hasPayment(ds)) h += '<span class="badge p">Payment</span>';
+  return h;
+}
+
+function render() {
+  const t = totals();
+  const root = document.getElementById('root');
+  let html = '';
+
+  if (state.toast) {
+    html += `<div class="toast">✓ ${esc(state.toast)}</div>`;
+  }
+
+  html += `<h1>Training Tracker</h1><p class="sub">Log sessions &amp; payments with your trainer</p>`;
+
+  // topbar
+  html += `<div class="topbar"><div class="tabs">
+    <button class="tab ${state.view==='summary'?'active':''}" data-view="summary">Summary</button>
+    <button class="tab ${state.view==='week'?'active':''}" data-view="week">Weekly</button>
+    <button class="tab ${state.view==='month'?'active':''}" data-view="month">Monthly</button>
+  </div><div class="menu-wrap">
+    <button class="iconbtn" id="menuBtn">☰</button>
+    ${state.menuOpen ? `<div class="menu">
+      <button data-action="export">⬇ Export CSV</button>
+      <button data-action="reset">↺ Reset all data</button>
+    </div>` : ''}
+  </div></div>`;
+
+  if (state.view === 'summary') {
+    html += `<div class="metrics">
+      <div class="metric"><div class="label">Sessions left</div><div class="val ${t.remaining<=2?'low':''}">${t.remaining}</div></div>
+      <div class="metric"><div class="label">Completed</div><div class="val">${t.done}</div></div>
+    </div>
+    <button class="qbtn" id="quickLog">+ Quick log session (today)</button>`;
+  }
+
+  if (state.view === 'week') {
+    const wd = weekDates(state.cursor);
+    html += `<div class="nav">
+      <button data-nav="-7">← Prev</button>
+      <span class="title">${wd[0].toLocaleDateString('en-ZA',{month:'short',day:'numeric'})} – ${wd[6].toLocaleDateString('en-ZA',{month:'short',day:'numeric'})}</span>
+      <button data-nav="7">Next →</button>
+    </div><div class="grid7">`;
+    wd.forEach(d => {
+      const ds = dStr(d);
+      const cls = [(hasSession(ds)||hasPayment(ds))?'active-day':'', state.selected===ds?'selected':'', ds===todayStr()?'today':''].join(' ');
+      html += `<div class="cell ${cls}" data-day="${ds}">
+        <span class="dname">${DAY_NAMES[d.getDay()]}</span>
+        <span class="dnum">${d.getDate()}</span>${badgesHTML(ds)}</div>`;
+    });
+    html += `</div>`;
+  }
+
+  if (state.view === 'month') {
+    const md = monthDates(state.cursor);
+    html += `<div class="nav">
+      <button data-navm="-1">← Prev</button>
+      <span class="title">${state.cursor.toLocaleDateString('en-ZA',{month:'long',year:'numeric'})}</span>
+      <button data-navm="1">Next →</button>
+    </div><div class="grid7">`;
+    DAY_NAMES.forEach(l => { html += `<div class="daylabel">${l}</div>`; });
+    md.forEach(d => {
+      if (!d) { html += `<div></div>`; return; }
+      const ds = dStr(d);
+      const cls = [(hasSession(ds)||hasPayment(ds))?'active-day':'', state.selected===ds?'selected':'', ds===todayStr()?'today':''].join(' ');
+      html += `<div class="cell ${cls}" data-day="${ds}">
+        <span class="dnum">${d.getDate()}</span>${badgesHTML(ds)}</div>`;
+    });
+    html += `</div>`;
+  }
+
+  // selected day panel
+  if (state.selected) {
+    const ds = state.selected;
+    html += `<div class="panel"><h3>${fmtDate(ds,{weekday:'long',month:'long',day:'numeric'})}</h3>`;
+    if (state.logMode === null) {
+      html += `<div class="grid2">
+        <button data-mode="session">✓ Log session</button>
+        <button data-mode="payment">💳 Log payment</button>
+      </div>`;
+      // show existing entries on this day with delete
+      const daySessions = state.data.sessions.filter(s => s.date === ds);
+      const dayPayments = state.data.payments.filter(p => p.date === ds);
+      if (daySessions.length || dayPayments.length) {
+        html += `<div style="margin-top:14px;">`;
+        daySessions.forEach(s => {
+          html += `<div class="entry"><div><div class="main">Session</div></div><button class="del" data-delsession="${s.id}">🗑</button></div>`;
+        });
+        dayPayments.forEach(p => {
+          html += `<div class="entry"><div><div class="main">R${p.amount.toLocaleString()}</div><div class="meta">+${p.sessions} sessions</div></div><button class="del" data-delpayment="${p.id}">🗑</button></div>`;
+        });
+        html += `</div>`;
+      }
+    } else if (state.logMode === 'session') {
+      html += `<p class="hint">Confirm a completed session on this day?</p>
+        <div class="grid2"><button data-confirm="session">Confirm</button><button class="ghost" data-mode="back">Back</button></div>`;
+    } else if (state.logMode === 'payment') {
+      html += `<label>Amount (R)</label><input type="number" inputmode="numeric" id="payAmount" value="${esc(state.payAmount)}">
+        <label>Sessions unlocked</label><input type="number" inputmode="numeric" id="paySessions" value="${esc(state.paySessions)}">
+        <div class="grid2"><button data-confirm="payment">Confirm</button><button class="ghost" data-mode="back">Back</button></div>`;
+    }
+    html += `</div>`;
+  }
+
+  // history lists on summary
+  if (state.view === 'summary') {
+    const sess = [...state.data.sessions].sort((a,b)=>new Date(b.date)-new Date(a.date));
+    const pays = [...state.data.payments].sort((a,b)=>new Date(b.date)-new Date(a.date));
+    html += `<div class="section-title">Session log</div>`;
+    if (sess.length === 0) html += `<div class="empty">No sessions logged yet</div>`;
+    sess.slice(0,15).forEach(s => {
+      html += `<div class="entry"><div><div class="main">Session completed</div><div class="meta">${fmtDate(s.date,{weekday:'short',year:'numeric',month:'short',day:'numeric'})}</div></div><button class="del" data-delsession="${s.id}">🗑</button></div>`;
+    });
+    html += `<div class="section-title">Payment history</div>`;
+    if (pays.length === 0) html += `<div class="empty">No payments logged yet</div>`;
+    pays.forEach(p => {
+      html += `<div class="entry"><div><div class="main">R${p.amount.toLocaleString()}</div><div class="meta">+${p.sessions} sessions · ${fmtDate(p.date,{year:'numeric',month:'short',day:'numeric'})}</div></div><button class="del" data-delpayment="${p.id}">🗑</button></div>`;
+    });
+  }
+
+  root.innerHTML = html;
+  attach();
+}
+
+function attach() {
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setState({ view: b.dataset.view, selected: null, logMode: null, menuOpen: false }));
+  const mb = document.getElementById('menuBtn');
+  if (mb) mb.onclick = (ev) => { ev.stopPropagation(); setState({ menuOpen: !state.menuOpen }); };
+  document.querySelectorAll('[data-action]').forEach(b => b.onclick = () => {
+    if (b.dataset.action === 'export') exportCSV();
+    if (b.dataset.action === 'reset') {
+      if (confirm('Erase all sessions and payments? This cannot be undone.')) {
+        state.data = { startingBalance: 0, payments: [], sessions: [] };
+        persist(); setState({ menuOpen: false });
+        showToast('Data reset');
+      }
+    }
+  });
+  const ql = document.getElementById('quickLog');
+  if (ql) ql.onclick = () => addSession(todayStr());
+  document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { const d = new Date(state.cursor); d.setDate(d.getDate()+parseInt(b.dataset.nav)); setState({ cursor: d }); });
+  document.querySelectorAll('[data-navm]').forEach(b => b.onclick = () => { const d = new Date(state.cursor.getFullYear(), state.cursor.getMonth()+parseInt(b.dataset.navm), 1); setState({ cursor: d }); });
+  document.querySelectorAll('[data-day]').forEach(b => b.onclick = () => setState({ selected: b.dataset.day, logMode: null }));
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setState({ logMode: b.dataset.mode === 'back' ? null : b.dataset.mode }));
+  document.querySelectorAll('[data-confirm]').forEach(b => b.onclick = () => {
+    if (b.dataset.confirm === 'session') addSession(state.selected);
+    if (b.dataset.confirm === 'payment') addPayment(state.selected);
+  });
+  document.querySelectorAll('[data-delsession]').forEach(b => b.onclick = () => delSession(b.dataset.delsession));
+  document.querySelectorAll('[data-delpayment]').forEach(b => b.onclick = () => delPayment(b.dataset.delpayment));
+  const pa = document.getElementById('payAmount');
+  if (pa) pa.oninput = () => { state.payAmount = pa.value; };
+  const ps = document.getElementById('paySessions');
+  if (ps) ps.oninput = () => { state.paySessions = ps.value; };
+}
+
+document.body.addEventListener('click', (ev) => {
+  if (state.menuOpen && !ev.target.closest('.menu-wrap')) setState({ menuOpen: false });
+});
+
+render();
+</script>
+</body>
+</html>
